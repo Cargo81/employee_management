@@ -7,8 +7,8 @@ from rest_framework.decorators import (
 )
 from rest_framework.permissions import IsAuthenticated, AllowAny
 
-from .models import Department,Employee,EmployeeProfile,Project
-from .serializers import DepartmentSerializer,EmployeeSerializer,EmployeeProfileSerializer,ProjectSerializer,UserRegistrationSerializer
+from .models import Department,Employee,EmployeeProfile,Project, Attendance
+from .serializers import DepartmentSerializer,EmployeeSerializer,EmployeeProfileSerializer,ProjectSerializer,UserRegistrationSerializer, AttendanceSerializer
 from .permissions import IsAdminOrHR, IsAdmin, IsAdminHRReadOnly
 
 @api_view(['GET', 'POST'])
@@ -340,3 +340,53 @@ def test_auth(request):
         'username': request.user.username,
         'user_id': request.user.id,
     })
+  
+  #ATTENDANCE SECTION  
+@api_view(['GET', 'POST'])
+@permission_classes([IsAdminHRReadOnly])
+def attendance_list(request):
+
+    if request.method == 'GET':
+        attendance = Attendance.objects.select_related('employee').all()
+
+        serializer = AttendanceSerializer(attendance, many=True)
+
+        return Response(serializer.data)
+
+    elif request.method == 'POST':
+        serializer = AttendanceSerializer(data=request.data)
+
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    
+@api_view(['GET', 'PUT', 'DELETE'])
+@permission_classes([IsAdminHRReadOnly])
+def attendance_detail(request, pk):
+
+    attendance = get_object_or_404(Attendance, pk=pk)
+
+    if request.method == 'GET':
+        serializer = AttendanceSerializer(attendance)
+        return Response(serializer.data)
+
+    elif request.method == 'PUT':
+        serializer = AttendanceSerializer(
+            attendance,
+            data=request.data
+        )
+
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+
+        return Response(
+            serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+    elif request.method == 'DELETE':
+        attendance.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)

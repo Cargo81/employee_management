@@ -25,4 +25,8 @@ urlpatterns = [
     path('register/', views.register_user, name='register_user'),
     
     path('test-auth/', views.test_auth, name='test-auth'),
+    
+    #attendance
+    path('attendance/', views.attendance_list, name='attendance_list'),
+    path('attendance/<int:pk>/', views.attendance_detail, name='attendance_detail'),
 ]

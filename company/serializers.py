@@ -1,7 +1,7 @@
 from rest_framework import serializers
 from .models import (
     Department, Employee, EmployeeProfile
-    ,Project, UserProfile
+    ,Project, UserProfile, Attendance
 )
 from django.contrib.auth.models import User
 from django.db import transaction
@@ -95,3 +95,13 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
         )
 
         return user
+
+
+class AttendanceSerializer(serializers.ModelSerializer):
+    employee_name = serializers.CharField(
+        source='employee.employee_name',
+        read_only=True
+    )
+    class Meta:
+        model = Attendance
+        fields = '__all__'
