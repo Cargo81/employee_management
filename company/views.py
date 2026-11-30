@@ -432,3 +432,4 @@ def attendance_detail(request, pk):
     elif request.method == 'DELETE':
         attendance.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+    
