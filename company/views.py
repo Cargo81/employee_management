@@ -347,26 +347,68 @@ def test_auth(request):
 def attendance_list(request):
 
     if request.method == 'GET':
-        attendance = Attendance.objects.select_related('employee').all()
+
+        user = request.user
+
+        if user.is_superuser or user.user_profile.role in ['ADMIN', 'HR']:
+            attendance = Attendance.objects.select_related('employee').all()
+
+        else:
+            profile = user.user_profile
+
+            if profile.employee is None:
+                return Response(
+                    {'error': 'No employee record linked to this account'},
+                    status=status.HTTP_404_NOT_FOUND
+                )
+
+            attendance = Attendance.objects.select_related(
+                'employee'
+            ).filter(employee=profile.employee)
 
         serializer = AttendanceSerializer(attendance, many=True)
 
         return Response(serializer.data)
 
     elif request.method == 'POST':
+
         serializer = AttendanceSerializer(data=request.data)
 
         if serializer.is_valid():
             serializer.save()
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
+            return Response(
+                serializer.data,
+                status=status.HTTP_201_CREATED
+            )
 
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        return Response(
+            serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST
+        )
     
 @api_view(['GET', 'PUT', 'DELETE'])
 @permission_classes([IsAdminHRReadOnly])
 def attendance_detail(request, pk):
 
-    attendance = get_object_or_404(Attendance, pk=pk)
+    user = request.user
+
+    if user.is_superuser or user.user_profile.role in ['ADMIN', 'HR']:
+        attendance = get_object_or_404(Attendance, pk=pk)
+
+    else:
+        profile = user.user_profile
+
+        if profile.employee is None:
+            return Response(
+                {'error': 'No employee record linked to this account'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        attendance = get_object_or_404(
+            Attendance,
+            pk=pk,
+            employee=profile.employee
+        )
 
     if request.method == 'GET':
         serializer = AttendanceSerializer(attendance)
